@@ -31,12 +31,14 @@ set(MFA_MLX_NANOBIND_ABI_TABLE
   "0.32.1=v2.13.0=20"
   "0.32.2=v2.15.0=21"
   "0.32.4=v3.1.0=22"
+  "0.32.5=v3.1.0=22"
+  "0.32.5+local01=v3.1.0=22"
 )
 
 # mfa_resolve_nanobind_tag(<mlx_version> <out_var>)
 # Sets <out_var> to the verified nanobind tag, or FATAL_ERRORs. Matching is an EXACT
-# string compare on a plain X.Y.Z release: dev/rc/local builds (0.32.0.dev…,
-# 0.31.2rc1, +local) are refused instead of being mapped onto a release tag (BLD-10).
+# string compare on verified releases or explicitly listed local builds; other
+# dev/rc/local builds are refused instead of being mapped onto a release tag.
 function(mfa_resolve_nanobind_tag mlx_version out_var)
   set(_known "")
   foreach(_entry IN LISTS MFA_MLX_NANOBIND_ABI_TABLE)
@@ -53,10 +55,9 @@ function(mfa_resolve_nanobind_tag mlx_version out_var)
     "confirm NB_INTERNALS in nanobind src/nb_abi.h, add it to csrc/cmake/MlxNanobindAbi.cmake, "
     "raise the pyproject mlx cap, and re-run the consumer compile-install + M5/NAX gate.")
   string(CONCAT _how ${_how})
-  if(NOT mlx_version MATCHES "^[0-9]+\\.[0-9]+\\.[0-9]+$")
+  if(NOT mlx_version MATCHES "^[0-9]+\\.[0-9]+\\.[0-9]+(\\+local01)?$")
     message(FATAL_ERROR
-      "mlx-mfa: MLX '${mlx_version}' is not a plain X.Y.Z release (dev/rc/local/malformed "
-      "builds are not ABI-verifiable). Verified releases:${_known}\n${_how}")
+      "mlx-mfa: MLX '${mlx_version}' is not a verified release or local build. Verified releases:${_known}\n${_how}")
   endif()
   foreach(_entry IN LISTS MFA_MLX_NANOBIND_ABI_TABLE)
     string(REPLACE "=" ";" _parts "${_entry}")
